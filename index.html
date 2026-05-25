@@ -121,6 +121,8 @@
             cursor: pointer;
             font-family: inherit;
             color: #374151;
+            -webkit-appearance: none;
+            appearance: none;
             background: linear-gradient(165deg, #ffffff 0%, #f3f6f3 55%, #e8efe8 100%);
             border: 1px solid rgba(85, 107, 47, 0.22);
             border-radius: 14px;
@@ -136,10 +138,13 @@
             user-select: none;
             touch-action: manipulation;
         }
-        .btn-sub-kill:hover {
-            border-color: rgba(85, 107, 47, 0.35);
+        @media (hover: hover) and (pointer: fine) {
+            .btn-sub-kill:hover {
+                border-color: rgba(85, 107, 47, 0.35);
+            }
         }
-        .btn-sub-kill:active {
+        .btn-sub-kill:active,
+        .btn-sub-kill.is-pressed {
             transform: translateY(2px) scale(0.97);
             background: linear-gradient(165deg, #eef3ee 0%, #e2ebe2 100%);
             border-color: var(--accent-green);
@@ -167,11 +172,13 @@
             opacity: 0;
             transform: translate(-50%, -50%) scale(0.55);
         }
-        .btn-sub-kill:active .kill-ico-stack .ico-idle {
+        .btn-sub-kill:active .kill-ico-stack .ico-idle,
+        .btn-sub-kill.is-pressed .kill-ico-stack .ico-idle {
             opacity: 0;
             transform: translate(-50%, -50%) scale(0.6);
         }
-        .btn-sub-kill:active .kill-ico-stack .ico-press {
+        .btn-sub-kill:active .kill-ico-stack .ico-press,
+        .btn-sub-kill.is-pressed .kill-ico-stack .ico-press {
             opacity: 1;
             transform: translate(-50%, -50%) scale(1.08);
         }
@@ -478,10 +485,49 @@
     let dataStore = defaultDataStore();
     let logs = [];
 
+    /** iPhone Safari 上 :active / pointer 不稳定，必须配合 touch 事件 */
+    let killBtnPressed = null;
+    function clearKillButtonPress() {
+        if (killBtnPressed) {
+            killBtnPressed.classList.remove('is-pressed');
+            killBtnPressed = null;
+        }
+    }
+    function setupKillButtonPressFx() {
+        if (setupKillButtonPressFx._done) return;
+        setupKillButtonPressFx._done = true;
+
+        function press(btn) {
+            clearKillButtonPress();
+            killBtnPressed = btn;
+            btn.classList.add('is-pressed');
+        }
+
+        document.querySelectorAll('.btn-sub-kill').forEach(function (btn) {
+            btn.addEventListener('pointerdown', function (e) {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                press(btn);
+                try {
+                    btn.setPointerCapture(e.pointerId);
+                } catch (err) { /* ignore */ }
+            });
+            btn.addEventListener('touchstart', function () {
+                press(btn);
+            }, { passive: true });
+        });
+
+        document.addEventListener('pointerup', clearKillButtonPress, true);
+        document.addEventListener('pointercancel', clearKillButtonPress, true);
+        document.addEventListener('touchend', clearKillButtonPress, true);
+        document.addEventListener('touchcancel', clearKillButtonPress, true);
+        window.addEventListener('blur', clearKillButtonPress);
+    }
+
     window.onload = function() {
         loadData();
         updateUI();
         renderLogs();
+        setupKillButtonPressFx();
     }
 
     function loadData() {
