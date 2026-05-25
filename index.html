@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="小样消灭战">
+    <meta name="description" content="护肤品小样消耗追踪器 - 记录你的空瓶成就">
+    <link rel="manifest" href="manifest.json">
+    <title>小样消灭战 - 护肤品消耗追踪</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f8;
+            --card-bg: #ffffff;
+            --text-main: #2d3748;
+            --accent-green: #556b2f; 
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            -webkit-tap-highlight-color: transparent;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 410px;
+            background: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+            padding: 16px;
+            box-sizing: border-box;
+            position: relative;
+        }
+        h2 {
+            text-align: center;
+            font-size: 1.3rem;
+            color: var(--accent-green);
+            margin: 5px 0 15px 0;
+            letter-spacing: 1px;
+        }
+        .top-controls {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            display: flex;
+            gap: 8px;
+        }
+        .btn-icon {
+            background: none;
+            border: none;
+            font-size: 1.1rem;
+            cursor: pointer;
+            color: #cbd5e0;
+            padding: 4px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-icon:active {
+            transform: scale(0.9);
+        }
+
+        /* 📊 品类独立卡片 */
+        .category-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 12px;
+            background: #ffffff;
+        }
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            border-bottom: 1px dashed #edf2f7;
+            padding-bottom: 6px;
+        }
+        .category-name {
+            font-weight: bold;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .category-stats {
+            font-size: 0.85rem;
+            color: #4a5568;
+            text-align: right;
+        }
+        .category-stats b {
+            color: var(--accent-green);
+            font-size: 1rem;
+        }
+
+        /* 快捷动作按钮组合 */
+        .action-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .btn-sub-kill {
+            flex: 1;
+            background: #f8fafc;
+            border: 1px solid #cbd5e0;
+            border-radius: 10px;
+            padding: 8px 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            color: #4a5568;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .btn-sub-kill:active {
+            transform: scale(0.96);
+            background-color: #f0f4f0;
+            border-color: var(--accent-green);
+        }
+
+        /* 🔥 底部核心总计面板 */
+        .total-summary-card {
+            background: linear-gradient(145deg, #f1f5f1, #e6eee6);
+            border: 1px solid #c2d1c2;
+            border-radius: 16px;
+            padding: 14px;
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .total-item {
+            text-align: center;
+        }
+        .total-label {
+            font-size: 0.8rem;
+            color: #555;
+            margin-bottom: 4px;
+        }
+        .total-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #2f4f4f;
+        }
+
+        /* 垃圾桶日志 */
+        .note-section {
+            border-top: 2px dashed #e2e8f0;
+            padding-top: 12px;
+            margin-top: 15px;
+        }
+        .log-list {
+            max-height: 100px;
+            overflow-y: auto;
+            font-size: 0.78rem;
+            color: #718096;
+            background: #f7fafc;
+            padding: 8px;
+            border-radius: 8px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .log-item {
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* 🆕 数据备份按钮组 */
+        .backup-section {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+        }
+        .btn-backup {
+            flex: 1;
+            background: #edf2f7;
+            border: 1px solid #cbd5e0;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: #4a5568;
+            font-weight: 500;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-backup:active {
+            background: #e2e8f0;
+            transform: scale(0.98);
+        }
+
+        /* 隐藏的文件输入 */
+        #import-file {
+            display: none;
+        }
+
+        /* 提示消息 */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.85);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            z-index: 1000;
+            animation: fadeInOut 2s ease-in-out;
+        }
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0; }
+            10%, 90% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🧴 6月品类消灭战 🥊</h2>
+    <div class="top-controls">
+        <button class="btn-icon" onclick="showBackupMenu()" title="数据备份">💾</button>
+        <button class="btn-icon" onclick="resetAll()" title="清空数据">🔄</button>
+    </div>
+    
+    <div class="category-card">
+        <div class="category-header">
+            <div class="category-name">✨ 卸妆 (油/膏/水)</div>
+            <div class="category-stats">已消灭: <b id="ml-makeup">0.0</b> ml (<span id="num-makeup">0</span>个)</div>
+        </div>
+        <div class="action-row">
+            <button class="btn-sub-kill" onclick="kill('makeup', 2.0, '片状卸妆油/膏')">✂️ 片状 -2ml</button>
+            <button class="btn-sub-kill" onclick="kill('makeup', 15.0, '中样卸妆水')">🧪 中样 -15ml</button>
+            <button class="btn-sub-kill" onclick="kill('makeup', 30.0, '卸妆大中样')">🧴 大中样 -30ml</button>
+        </div>
+    </div>
+
+    <div class="category-card">
+        <div class="category-header">
+            <div class="category-name">🧼 洁面 (乳/啫喱/粉)</div>
+            <div class="category-stats">已消灭: <b id="ml-clean">0.0</b> ml (<span id="num-clean">0</span>个)</div>
+        </div>
+        <div class="action-row">
+            <button class="btn-sub-kill" onclick="kill('clean', 1.5, '片状洗面奶')">✂️ 片状 -1.5ml</button>
+            <button class="btn-sub-kill" onclick="kill('clean', 5.0, '中样洁面')">🧪 中样 -5ml</button>
+            <button class="btn-sub-kill" onclick="kill('clean', 15.0, '大中样洁面膏')">🧴 大中样 -15ml</button>
+        </div>
+    </div>
+
+    <div class="category-card">
+        <div class="category-header">
+            <div class="category-name">💧 化妆水 / 眼霜</div>
+            <div class="category-stats">已消灭: <b id="ml-water">0.0</b> ml (<span id="num-water">0</span>个)</div>
+        </div>
+        <div class="action-row">
+            <button class="btn-sub-kill" onclick="kill('water', 1.5, '片状水/眼霜')">✂️ 片状 -1.5ml</button>
+            <button class="btn-sub-kill" onclick="kill('water', 5.0, '中样化妆水')">🧪 中样 -5ml</button>
+            <button class="btn-sub-kill" onclick="kill('water', 15.0, '大中样化妆水')">🧴 大中样 -15ml</button>
+        </div>
+    </div>
+
+    <div class="category-card">
+        <div class="category-header">
+            <div class="category-name">🧪 美容液 / 精华</div>
+            <div class="category-stats">已消灭: <b id="ml-serum">0.0</b> ml (<span id="num-serum">0</span>个)</div>
+        </div>
+        <div class="action-row">
+            <button class="btn-sub-kill" onclick="kill('serum', 1.0, '片状精华')">✂️ 片状 -1ml</button>
+            <button class="btn-sub-kill" onclick="kill('serum', 5.0, '中样精华')">🧪 中样 -5ml</button>
+            <button class="btn-sub-kill" onclick="kill('serum', 7.0, '明星精华中样')">✨ 贵妇中样 -7ml</button>
+        </div>
+    </div>
+
+    <div class="category-card">
+        <div class="category-header">
+            <div class="category-name">🍦 乳液 / 面霜</div>
+            <div class="category-stats">已消灭: <b id="ml-cream">0.0</b> ml (<span id="num-cream">0</span>个)</div>
+        </div>
+        <div class="action-row">
+            <button class="btn-sub-kill" onclick="kill('cream', 1.5, '片状乳霜')">✂️ 片状 -1.5ml</button>
+            <button class="btn-sub-kill" onclick="kill('cream', 5.0, '中样面霜')">🧪 中样 -5ml</button>
+            <button class="btn-sub-kill" onclick="kill('cream', 15.0, '面霜大中样')">🧴 大中样 -15ml</button>
+        </div>
+    </div>
+
+    <div class="category-card">
+        <div class="category-header">
+            <div class="category-name">☀️ 防晒隔离</div>
+            <div class="category-stats">已消灭: <b id="ml-sun">0.0</b> ml (<span id="num-sun">0</span>个)</div>
+        </div>
+        <div class="action-row">
+            <button class="btn-sub-kill" onclick="kill('sun', 1.0, '片状防晒')">✂️ 片状 -1ml</button>
+            <button class="btn-sub-kill" onclick="kill('sun', 5.0, '防晒中样')">🧪 中样 -5ml</button>
+            <button class="btn-sub-kill" onclick="kill('sun', 15.0, '防晒大中样')">🧴 大中样 -15ml</button>
+        </div>
+    </div>
+
+    <div class="category-card">
+        <div class="category-header">
+            <div class="category-name">💆‍♀️ 面膜 / 身体洗护</div>
+            <div class="category-stats">已消灭: <b id="ml-body">0.0</b> ml (<span id="num-body">0</span>个)</div>
+        </div>
+        <div class="action-row">
+            <button class="btn-sub-kill" onclick="kill('body', 2.0, '单片身体片状')">✂️ 片状 -2ml</button>
+            <button class="btn-sub-kill" onclick="kill('body', 15.0, '身体洗护中样')">🧪 中样 -15ml</button>
+            <button class="btn-sub-kill" onclick="kill('body', 30.0, '香体乳大中样')">🧴 大中样 -30ml</button>
+        </div>
+    </div>
+
+    <div class="total-summary-card">
+        <div class="total-item" style="border-right: 1px solid #cbd5e0; padding-right: 30px;">
+            <div class="total-label">📈 累计消灭总量</div>
+            <div class="total-value"><span id="grand-total-ml">0.0</span> <span style="font-size: 0.8rem;">ml</span></div>
+        </div>
+        <div class="total-item">
+            <div class="total-label">🏆 击杀盲盒总数</div>
+            <div class="total-value"><span id="grand-total-count">0</span> <span style="font-size: 0.8rem;">个</span></div>
+        </div>
+    </div>
+
+    <div class="note-section">
+        <div style="font-size: 0.85rem; font-weight: bold; margin-bottom: 6px;">🗑️ 击杀历史垃圾桶</div>
+        <div class="log-list" id="log-container"></div>
+        
+        <!-- 数据备份功能 -->
+        <div class="backup-section" id="backup-buttons" style="display: none;">
+            <button class="btn-backup" onclick="exportData()">📤 导出备份</button>
+            <button class="btn-backup" onclick="document.getElementById('import-file').click()">📥 导入备份</button>
+        </div>
+        <input type="file" id="import-file" accept=".json" onchange="importData(event)">
+    </div>
+</div>
+
+<script>
+    let dataStore = {
+        makeup: { ml: 0, count: 0 },
+        clean:  { ml: 0, count: 0 },
+        water:  { ml: 0, count: 0 },
+        serum:  { ml: 0, count: 0 },
+        cream:  { ml: 0, count: 0 },
+        sun:    { ml: 0, count: 0 },
+        body:   { ml: 0, count: 0 }
+    };
+    let logs = [];
+
+    window.onload = function() {
+        loadData();
+        updateUI();
+        renderLogs();
+    }
+
+    function loadData() {
+        try {
+            const savedData = localStorage.getItem('strict_skincare_data');
+            const savedLogs = localStorage.getItem('strict_skincare_logs');
+            
+            if (savedData) dataStore = JSON.parse(savedData);
+            if (savedLogs) logs = JSON.parse(savedLogs);
+        } catch (e) {
+            console.error('数据加载失败:', e);
+        }
+    }
+
+    function kill(cat, ml, label) {
+        dataStore[cat].ml += ml;
+        dataStore[cat].count += 1;
+        
+        const now = new Date();
+        const timeStr = `${(now.getMonth()+1)}/${now.getDate()} ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+        
+        logs.unshift({
+            text: `消耗了 ${label} (-${ml}ml)`,
+            time: timeStr
+        });
+
+        saveData();
+        updateUI();
+        renderLogs();
+        
+        // 震动反馈
+        if (navigator.vibrate) {
+            navigator.vibrate(50);
+        }
+    }
+
+    function saveData() {
+        try {
+            localStorage.setItem('strict_skincare_data', JSON.stringify(dataStore));
+            localStorage.setItem('strict_skincare_logs', JSON.stringify(logs));
+        } catch (e) {
+            console.error('数据保存失败:', e);
+            showToast('⚠️ 数据保存失败');
+        }
+    }
+
+    function updateUI() {
+        let grandTotalMl = 0;
+        let grandTotalCount = 0;
+
+        for (let cat in dataStore) {
+            const mlEl = document.getElementById(`ml-${cat}`);
+            const numEl = document.getElementById(`num-${cat}`);
+            
+            if (mlEl) mlEl.innerText = dataStore[cat].ml.toFixed(1);
+            if (numEl) numEl.innerText = dataStore[cat].count;
+            
+            grandTotalMl += dataStore[cat].ml;
+            grandTotalCount += dataStore[cat].count;
+        }
+
+        const totalMlEl = document.getElementById('grand-total-ml');
+        const totalCountEl = document.getElementById('grand-total-count');
+        
+        if (totalMlEl) totalMlEl.innerText = grandTotalMl.toFixed(1);
+        if (totalCountEl) totalCountEl.innerText = grandTotalCount;
+    }
+
+    function renderLogs() {
+        const logContainer = document.getElementById('log-container');
+        if (!logContainer) return;
+        
+        if (logs.length === 0) {
+            logContainer.innerHTML = '<div style="text-align: center; color: #cbd5e0; padding-top: 25px;">目前垃圾桶空空如也</div>';
+            return;
+        }
+        
+        logContainer.innerHTML = '';
+        logs.forEach(log => {
+            const item = document.createElement('div');
+            item.className = 'log-item';
+            item.innerHTML = `<span><small style="color:#a0aec0;margin-right:6px;">${log.time}</small> ${log.text}</span><span style="color:var(--accent-green);font-weight:bold;">空瓶+1</span>`;
+            logContainer.appendChild(item);
+        });
+    }
+
+    function resetAll() {
+        if (confirm("确定要全部清零，重新统计各品类的消灭进度吗？")) {
+            for (let cat in dataStore) {
+                dataStore[cat].ml = 0;
+                dataStore[cat].count = 0;
+            }
+            logs = [];
+            localStorage.clear();
+            updateUI();
+            renderLogs();
+            showToast('✅ 数据已清空');
+        }
+    }
+
+    function showBackupMenu() {
+        const backupSection = document.getElementById('backup-buttons');
+        if (backupSection) {
+            backupSection.style.display = backupSection.style.display === 'none' ? 'flex' : 'none';
+        }
+    }
+
+    function exportData() {
+        const exportObj = {
+            version: '1.0',
+            exportDate: new Date().toISOString(),
+            data: dataStore,
+            logs: logs
+        };
+        
+        const dataStr = JSON.stringify(exportObj, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `小样消灭战_备份_${new Date().toISOString().slice(0,10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        showToast('✅ 数据已导出');
+    }
+
+    function importData(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                
+                if (imported.data && imported.logs) {
+                    if (confirm('确定要导入备份数据吗？这将覆盖当前所有数据！')) {
+                        dataStore = imported.data;
+                        logs = imported.logs;
+                        saveData();
+                        updateUI();
+                        renderLogs();
+                        showToast('✅ 数据导入成功');
+                    }
+                } else {
+                    showToast('❌ 文件格式错误');
+                }
+            } catch (err) {
+                console.error('导入错误:', err);
+                showToast('❌ 导入失败');
+            }
+        };
+        reader.readAsText(file);
+        
+        event.target.value = '';
+    }
+
+    function showToast(message) {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            if (document.body.contains(toast)) {
+                document.body.removeChild(toast);
+            }
+        }, 2000);
+    }
+</script>
+</body>
+</html>

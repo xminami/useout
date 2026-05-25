@@ -1,0 +1,17 @@
+{
+  "name": "小样消灭战 - 护肤品消耗追踪器",
+  "short_name": "小样消灭战",
+  "description": "追踪护肤品小样消耗，记录你的空瓶成就",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#556b2f",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23556b2f'/><text x='50' y='70' font-size='60' text-anchor='middle' fill='white'>🧴</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
